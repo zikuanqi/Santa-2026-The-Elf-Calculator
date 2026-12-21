@@ -1,151 +1,365 @@
-# Santa 2026 - The Elf Calculator（Kaggle）本地工作区
+# Santa 2026 — The Elf Calculator (Kaggle)
 
-比赛：<https://www.kaggle.com/competitions/santa-2026/overview>
-截止：2027-01-28（UTC 23:59），当前阶段：已提交、持续可改进。
+**中文** | **[English](#english)**
 
-## 当前成绩（2026-12-21 12:16 UTC 排行榜快照，分数更新至 19:41 UTC）
+Kaggle competition: <https://www.kaggle.com/competitions/santa-2026/overview>
+
+---
+
+# 中文
+
+## 项目简介
+
+本仓库是 Kaggle 比赛 **Santa 2026 - The Elf Calculator** 的完整本地工作流、工具与经验记录：
+
+- 精确的规则 referee（重放 / 合法性校验 / 计分）：`scripts/elfcore.py`
+- 公开前沿程序的发现、下载、校验、合并与自动提交闭环
+- 多种优化引擎的驱动与常驻调度器：
+  - **slow-cooling**（fleongg 的 `gcg.cpp`，过去两天贡献了 57/84 次公开改进）
+  - **value-set LNS**（Victor Barbarich 的 `lns.cpp`）
+  - **triwalk / hyperwalk**（goodpjw2008 / sefacicek46）
+- 一批精确分析与实验脚本（单值注入审计、隐藏基数检测、跨程序值集重组、CP-SAT、值集→程序构造器等）
+
+当前成绩（会随公开前沿继续变化，以 Kaggle 为准）：
 
 | 项目 | 数值 |
 |---|---:|
-| 最佳提交分数（0.5% 位） | **124,161** |
-| 提交编号 | 60217368（`submission.csv`） |
-| 排行榜名次（按该快照估算） | 约 644 / 6,910（约前 9.3%，铜牌区边界） |
-| 前 5% 门槛 | 124,090 |
-| 前 2% 门槛 | 123,765 |
-| 第 1 名 | 119,366 |
-| sample_submission 基线 | 1,490,379 |
+| 最佳提交分数 | **124,161**（ref 60217368） |
+| 排行榜快照（2026-12-21 12:16 UTC） | 6,910 队；第 1 名 119,366；前 5% 124,090；前 2% 123,765 |
+| 我们的名次（按快照估算） | 约 644 / 6,910（前 9.3%） |
+| 官方 sample_submission 基线 | 1,490,379 |
 
-说明：比赛只有公开/私有同一榜单（无 public/private 切分），分数为 1000 题的总指令数，越低越好。并列分数按提交时间排序，越早提交越有利。2026-12-16 持续优化器自动捕获公开前沿刷新：124,457 → 124,449 → 124,448 → 124,447 → 124,446 → 124,445；12-17 到 124,430；12-19 到 124,307 → 124,221 → 124,213；12-20 到 124,184；12-21 刷新守护自动提交 124,169（ref 60188635）→ **124,161**（ref 60217368）。
+**分数规则**：1000 道题每个程序指令数之和，越低越好；每条指令（包括重复计算、冗余指令）都算 1 条；
+只要有一道题非法（缺目标、除不尽、数值越界、寄存器越界等）整份提交被拒。每份提交需恰好 1000 行
+`id,program`，每天最多提交 100 次。
 
-最终文件 `submission.csv` 已通过本地全量校验：1000 行、0 个非法程序、总分 124,161、单题最多 265 条指令、单元最大 3,739 字节（限制 4,096 条 / 128 KiB）。
+## 快速开始（How to Start）
 
-> 想自己改代码？请看 [docs/how_to_modify.md](docs/how_to_modify.md)：里面按“想改什么 → 看哪个文件”列出了全部入口、常用命令和注意事项。
+**前置条件**
 
-## 比赛规则速览
+- Windows 10/11 + Python 3.10+（开发环境：Anaconda Python 3.11）
+- WSL2 + Ubuntu 24.04 + g++ 13（仅编译/运行 C++ 引擎时需要；Windows MinGW 9.2 不支持 `__int128`/`clock_gettime`）
+- Kaggle CLI 及 API 凭证（`~/.kaggle/access_token`，或环境变量 `KAGGLE_USERNAME` / `KAGGLE_KEY`），并已接受比赛规则
 
-- 每道题给定 `starting_values`（占寄存器 0..k-1）、`targets`、`value_limit`，固定 48 个寄存器（`registers`）。
-- 每条指令 `["op", i, j, d]`：`op ∈ {+,-,*,/}`，读寄存器 `i,j`（可相同，且先读后写），结果写入 `d`。
-- 结果必须为正整数且不超过 `value_limit`；减法要求 `a > b`；除法必须整除。
-- 目标只要求在任意时刻出现在任意寄存器中（含初值）。
-- 分数 = 所有题程序指令总数。非法程序整份提交被拒，没有部分分。
-- 每份提交需覆盖 `scored_0001`..`scored_1000`，共 1000 行、两列 `id,program`，`program` 是 JSON 数组。
-- 本题没有代码提交要求，直接提交 CSV；每天最多 100 次提交。
+**步骤**
 
-## 目录结构
+```powershell
+# 1) 克隆仓库
+git clone git@github.com:zikuanqi/Santa-2026-The-Elf-Calculator.git
+cd Santa-2026-The-Elf-Calculator
 
+# 2) 下载比赛数据到 data/（不随仓库分发）
+kaggle competitions download -c santa-2026 -p data
+# 把 santa-2026.zip 解压到 data/，得到 data/puzzles.csv、practice_puzzles.csv、sample_submission.csv
+
+# 3) Python 依赖（核心脚本只用标准库；分析/CP-SAT 需要以下包）
+pip install -r requirements.txt
+
+# 4) 校验当前提交（应输出 VALID 和 total_instructions）
+python scripts\validate_submission.py submission.csv
+
+# 5) 拉取并合并公开程序（会下载到 public/ 与 work/，已 gitignore）
+python scripts\discover_datasets.py
+python scripts\pull_kernels.py
+python scripts\merge_public.py
+
+# 6) 仅在严格更优时提交并更新 submissions.json
+python scripts\finalize.py --submit --message "my new merge"
+
+# 7) 启动长期守护（可选）
+python scripts\refresh_only.py 72 900
+python scripts\slowcool_scheduler.py --hours 72 --secs 5400 --batch 18 --threads 18 --cfg anneal.cfg
 ```
-D:\kaggle\santa_2026\
-├─ data\                    官方数据（puzzles.csv / practice_puzzles.csv / sample_submission.csv）
-├─ submission.csv           当前最佳提交（= 已提交的 submission_merge.csv）
-├─ submission_merge.csv     公开程序合并 + 本地校验后的结果
-├─ kaggle_page_*.md         从 Kaggle pages API 抓取的比赛说明/规则/数据/评测页
-├─ topics\                  讨论区帖子快照（含关键方法论）
-├─ public\                  下载的公开数据集/notebook 输出（见下方致谢）
-├─ public\kernels\          最近公开 notebook 的 CSV 输出
-├─ public\kernel_src\       部分改进来源 notebook 源码（转文本）
-├─ external\santa-2026-tools 公开工具仓库（隐藏基数检测、合并、triwalk runner）
-├─ scripts\                 本项目的全部脚本
-├─ bin_linux\               WSL 内编译的 C++ 求解/优化引擎
-├─ work\                    搜索中间结果（best.csv、引擎日志）
-├─ merge_lengths.json       合并后每题长度
-├─ base_detect_scored.json  隐藏基数检测结果
-├─ kernel_pull_state.json   notebook 输出拉取状态
-└─ leaderboard_extracted\   排行榜快照 CSV
+
+**编译引擎（WSL/Linux）**
+
+```bash
+cd /mnt/d/kaggle/santa_2026      # 换成你的仓库路径
+bash scripts/build_linux.sh      # 从 vendor/（或 public/）编译 anneal、lns、triwalk、hyperwalk、rb_wrs 等
 ```
 
-## 脚本说明
+- 脚本自动根据自身位置推导项目根目录；也可用环境变量 `SANTA_ROOT` 指定根目录。
+- 引擎默认使用 WSL 发行版 `Ubuntu-24.04`；可用环境变量 `WSL_DISTRO` 修改。
+- `data/`、`public/`、`work/`、`bin_linux/` 是本地生成物，不在仓库中。
 
-| 脚本 | 作用 |
+## 仓库结构
+
+| 路径 | 内容 |
 |---|---|
-| `scripts/elfcore.py` | 精确 referee：重放程序、校验全部规则、计算分数、读写提交 CSV |
-| `scripts/fetch_pages.py` | 通过 Kaggle pages API 抓取比赛页面到 markdown |
-| `scripts/analyze.py` | 数据统计 + 验证 sample_submission（1,490,379 条指令） |
-| `scripts/download_public.py` | 批量下载公开数据集到 `public/` |
-| `scripts/pull_kernels.py` | 拉取最近公开 notebook 的 CSV 输出（`kaggle kernels output`） |
-| `scripts/merge_public.py` | 扫描 `public/**/*.csv`，逐题校验并保留最短有效程序，写 `submission_merge.csv` |
-| `scripts/base_lib.py` + `base_stats.py` + `base_case.py` | 隐藏基数 `T = qB + r` 检测（continued fraction + GCD）与案例查看 |
-| `scripts/structure.py` | 生成器家族/目标结构探索（小差值、基数候选等） |
-| `scripts/recipe_analyze.py` / `dump_dag.py` | 分析前沿程序中目标如何闭合、打印程序 DAG |
-| `scripts/engine_driver.py` | 并行跑 C++ 引擎、校验、合并改进、断点续写 `work/best.csv` |
-| `scripts/build_linux.sh` | 在 WSL Ubuntu 24.04 下用 g++ 13 编译引擎（MinGW 9 不支持 `__int128`） |
-| `scripts/submit_alt.py` | 绕过 `www.googleapis.com` 不可达的提交通道（改用 `storage.googleapis.com` 上传） |
-| `scripts/submit_direct.py` | 原始 SDK 提交流程（诊断用，本机网络会卡在上传） |
-| `scripts/validate_submission.py` | 独立的全量格式/规则校验（IDs、行数、指令数、单元字节数、重放） |
-| `scripts/finalize.py` | 把 `work/best.csv` 纳入合并、校验、仅在严格更低时自动提交并更新 `submissions.json` |
-| `scripts/elffunctions.py` | 隐藏基数注入 + bitset 删除测试的可行性实验 |
-| `scripts/scan_redundancy.py` | 扫描前沿程序的重复计算/死值等浪费 |
-| `scripts/oneadd_search.py` | 全量检验“注入 1 个新值、净删 ≥2 个旧值”是否存在 |
-| `scripts/base_set_search.py` | 隐藏基数集合注入（B + 小乘数/残差 + kB）审计 |
-| `scripts/lns_driver.py` | 驱动公开 value-set LNS 引擎（`lns.cpp` v3，cut-cone + regrow） |
-| `scripts/build_program.py` | 值集合 → 48 寄存器合法程序的随机贪心调度器 |
-| `scripts/plateau_build.py` | 等长平台移动（换 1 个新值、删 1 个旧值）构造备选程序 |
-| `scripts/cpsat_search.py` | OR-Tools CP-SAT 值集合优化原型（含无环秩约束） |
-| `scripts/refresh_watch.py` | 定时刷新公开前沿、校验并在更优时自动提交的守护脚本 |
-| `scripts/refresh_only.py` | 长时间刷新守护：discover 新数据集 + 拉取 notebook 输出 + 合并校验 + 严格更优自动提交 |
-| `scripts/slowcool_driver.py` | 驱动 fleongg slow-cooling 引擎（gcg.cpp），支持从前沿程序或 starts.csv 构造起点出发 |
-| `scripts/slowcool_scheduler.py` | slow-cooling 常驻调度器：交替用构造起点/前沿起点连续跑长冷却批次 |
-| `scripts/discover_datasets.py` | 自动发现并下载最近更新的 santa-2026 公开数据集 |
-| `scripts/continuous_optimizer.py` | 长时间无人值守优化器：刷新公开前沿 + 新数据发现 + 对变动题做 shortcut/LNS 定向搜索 + 轮换引擎分片搜索，严格更优即自动提交 |
+| `scripts/elfcore.py` | 精确 referee：重放程序、校验规则、计算分数、读写提交 CSV |
+| `scripts/merge_public.py` | 扫描 `public/**/*.csv`（列 `id,program`），逐题校验并保留最短有效程序，写 `submission_merge.csv` |
+| `scripts/validate_submission.py` | 独立全量校验（行数、ID、指令数、单元字节数、48 寄存器重放） |
+| `scripts/finalize.py` | 合并 → 校验 → 仅严格更优时提交并更新 `submissions.json` |
+| `scripts/submit_alt.py` | 提交通道（把上传 URL 主机改为 `storage.googleapis.com` 以绕过 `www.googleapis.com` 超时） |
+| `scripts/discover_datasets.py` / `pull_kernels.py` / `download_public.py` | 公开数据集/notebook 输出发现与下载 |
+| `scripts/refresh_only.py` | 长期刷新守护：定时发现下载 → 合并校验 → 更优自动提交 |
+| `scripts/slowcool_driver.py` / `slowcool_scheduler.py` | slow-cooling 引擎驱动与 72 小时常驻批次调度 |
+| `scripts/engine_driver.py` / `lns_driver.py` | triwalk/hyperwalk 与 value-set LNS 批量驱动 |
+| `scripts/continuous_optimizer.py` / `refresh_watch.py` | 旧版一体化/刷新守护 |
+| `scripts/oneadd_search.py` / `base_set_search.py` / `union_recombine.py` | 单新值删除审计、隐藏基数集合注入、跨程序值集重组 |
+| `scripts/base_lib.py` / `cpsat_search2.py` / `shortcut_scan.py` / `build_program.py` | 隐藏基数检测、CP-SAT 值集合优化、平方捷径扫描、值集合→48 寄存器程序构造 |
+| `scripts/build_linux.sh` | WSL/Linux 下一键编译 C++ 引擎 |
+| `vendor/` | 再分发的 Apache-2.0 引擎源码（slow-cooling、LNS、triwalk、hyperwalk、rb_wrs） |
+| `docs/analysis.md` / `docs/analysis_en.md` | 中文/英文分析与负结果记录 |
+| `docs/how_to_modify.md` / `docs/how_to_modify_en.md` | 中文/英文代码修改与自定义指南 |
+| `submission.csv` | 当前最佳提交参考 |
+| `NOTICE.md` / `LICENSE` | 第三方来源与许可（Apache-2.0） |
 
-## 复现当前结果
+## 如何优化（How to Optimize）
+
+**核心思路**：公开前沿是不断前进的——每天都有新的公开程序/notebook 产出 1–3 条指令的改进。
+因此最稳定的提升来自 **刷新 + 逐题取最短 + 校验 + 自动提交**；在此之上再用搜索引擎尝试
+**自研改进**（在公开前沿上找到更短程序）。
+
+### 1) 自动刷新公开前沿（最稳定）
 
 ```powershell
-cd D:\kaggle\santa_2026
-python scripts\merge_public.py          # 重新合并并全量校验，当前应输出 124449
-python scripts\submit_alt.py submission_merge.csv "public frontier merge, verified"
+python scripts\discover_datasets.py      # 列出 santa-2026 相关数据集，下载最近更新（≤30MB、lastUpdated ≥ 阈值）
+python scripts\pull_kernels.py           # 拉取最近运行的 notebook 的 CSV 输出
+python scripts\merge_public.py           # 每题取最短并全量校验
+python scripts\refresh_only.py 72 900    # 常驻：每 15 分钟一轮，严格更优自动提交
 ```
 
-WSL 引擎（可选，用于继续搜索改进）：
+数据源写进 `discover_datasets.py`（时间/大小过滤）和 `pull_kernels.py`（时间窗口）里，可按需扩展。
+关键公开源见 `NOTICE.md`。
+
+### 2) slow-cooling 长冷却搜索（最有效的公开引擎）
+
+- 引擎：`vendor/slow_cooling/gcg.cpp`（fleongg，Apache-2.0；编译产物 `bin_linux/anneal`）
+- 驱动：`scripts/slowcool_driver.py`，支持三种起点：
+  - `--start frontier`：当前前沿程序
+  - `--start starts`：`vendor/slow_cooling/starts.csv` 的构造起点（68 题 × 多个起点变体，每题随机选一个）
+  - `--start bank`：`public/santa-2026-two-program-lineages/bank.csv` 的近前沿备选程序
+  - `--start both`（starts+bank）或 `all`（三者都试）
+- 常驻调度：`scripts/slowcool_scheduler.py`，轮次循环 `starts, starts, bank, frontier`；
+  每批 18 题 × 90 分钟（`--secs 5400`），18 并发；自动等待已有 anneal 进程结束；结果写入
+  `work/best_slowcool.csv`，经校验后自动合并/提交。
+- 经验：构造起点约比前沿高 12–15%，30 分钟冷却只能降到约 +6%；96 分钟冷却可追平部分题但很少超越。
+  更推荐用 `bank` 近前沿起点（+0~+2）和更长冷却时间（可改 `--secs`）。
+
+### 3) 其他公开引擎
+
+- `scripts/engine_driver.py`：批量运行 triwalk / hyperwalk，配置在文件顶部 `CONFIGS`（含 SNIPER
+  几何退火参数 `--pu0 --pu1 --cycles`）；支持 `--engine --secs --workers --ids --inp --out --seed`。
+- `scripts/lns_driver.py`：value-set LNS 引擎（`bin_linux/lns`，`lns.cpp` v3）。
+
+### 4) 精确分析 / 自研实验工具
+
+- `oneadd_search.py`：检验“新增 1 个值、净删 ≥2 个旧值”的 bitset 删除审计（1000 题上曾只找到 2 个等长平台移动）。
+- `base_lib.py` / `base_stats.py` / `base_case.py` / `base_set_search.py`：隐藏基数 `t = qB + r` 检测与集合注入审计。
+- `union_recombine.py`：把历史/备选程序的值集合并后做删除审计。
+- `cpsat_search2.py` / `cpsat_parallel.py`：OR-Tools CP-SAT 值集合优化（无环秩约束；K 控制候选值域）。
+- `shortcut_scan.py`：批量跑 kirilltym 的六步平方捷径搜索（需要其 notebook 输出文件）。
+- `build_program.py` / `plateau_build.py`：值集合 → 48 寄存器合法程序（随机贪心调度 + 寄存器分配）；等长平台移动构造。
+
+### 5) 已验证的负结果（避免重复投入）
+
+- hyperwalk / LNS / triwalk 短时搜索（12–60 秒/题，全量或重点题）：0 改进。
+- “加 1 个新值、删 ≥2 个旧值”穷举审计：0 净缩短（仅 2 个等长平台移动）。
+- 隐藏基数集合注入、跨程序值集重组、`shortcut.py` 全量扫描、CP-SAT（K=250 不可行 / K=800 超时）：0 改进。
+- slow-cooling 从构造起点 30 分钟冷却：0；96 分钟可追平部分前沿题但未超越。
+
+### 6) 进一步优化建议
+
+1. 让 slow-cooling 使用更多 `bank` 近前沿起点 + 多 seed + 更长冷却（例如 `--secs 7200`/`--batch 9`）。
+2. 把公开新出现的 notebook 方法（目标子集重建、register 调度器等）接入 `refresh_only.py` 的变化题定向搜索。
+3. 研究 48 寄存器墙：用更强的调度器（如 kirilltym 的 `exact.cpp`）尝试把未知更短值集合排进寄存器。
+4. 结合隐藏基数做从零构造（目前只做了审计，尚未证明有净收益）。
+5. 关注官方规则与每日提交上限（100 次/天）；务必先校验再提交。
+
+更详细的文件级修改指南见 [docs/how_to_modify.md](docs/how_to_modify.md)（英文版 [docs/how_to_modify_en.md](docs/how_to_modify_en.md)）。
+
+## 许可与致谢
+
+- 本项目代码采用 Apache-2.0（见 `LICENSE`）。
+- `vendor/` 中的引擎源码来自公开 Kaggle 工作（fleongg、Victor Barbarich、goodpjw2008、sefacicek46），沿用各自 Apache-2.0 许可。
+- 公开数据源、notebook 与作者列表见 [NOTICE.md](NOTICE.md)。
+- 比赛数据（`data/`）由 Kaggle / 主办方提供，**不在本仓库中**；使用前请先接受比赛规则。
+
+---
+
+# English
+
+## Overview
+
+This repository is a complete local workflow, toolset and lab notebook for the Kaggle
+competition **Santa 2026 - The Elf Calculator**:
+
+- an exact referee that replays programs, checks every rule and computes the score (`scripts/elfcore.py`);
+- an automated loop to discover, download, validate and merge public frontier programs, then
+  submit only strict improvements;
+- drivers and persistent schedulers for optimization engines:
+  - **slow-cooling** (fleongg's `gcg.cpp`; 57 of 84 public moves in two days around Dec 17–19),
+  - **value-set LNS** (Victor Barbarich's `lns.cpp`),
+  - **triwalk / hyperwalk** (goodpjw2008 / sefacicek46);
+- exact analysis helpers (single-value insertion audits, hidden-base detection, cross-program
+  value-set recombination, CP-SAT, value-set → program builder, …).
+
+Current result (moves with the public frontier; see Kaggle for live numbers):
+
+| Item | Value |
+|---|---:|
+| Best submission | **124,161** (ref 60217368) |
+| Leaderboard snapshot (2026-12-21 12:16 UTC) | 6,910 teams; 1st 119,366; top 5% 124,090; top 2% 123,765 |
+| Our approximate rank | ~644 / 6,910 (top 9.3%) |
+| Official sample_submission baseline | 1,490,379 |
+
+**Scoring:** the score is the sum of instruction counts of all 1,000 programs (lower is better).
+Every instruction counts, including redundant ones. A single invalid program (missing target,
+non-exact division, value out of range, bad register, …) rejects the whole submission. A
+submission is a CSV with 1000 rows `id,program`; at most 100 submissions per day.
+
+## How to Start
+
+**Prerequisites**
+
+- Windows 10/11 + Python 3.10+ (developed with Anaconda Python 3.11).
+- WSL2 + Ubuntu 24.04 + g++ 13 (only for building/running the C++ engines; MinGW 9.2 on Windows
+  lacks `__int128` and `clock_gettime`).
+- Kaggle CLI and API credentials (`~/.kaggle/access_token`, or env vars `KAGGLE_USERNAME` /
+  `KAGGLE_KEY`), after accepting the competition rules.
+
+**Steps**
 
 ```powershell
-wsl -d Ubuntu-24.04 -- bash /mnt/d/kaggle/santa_2026/scripts/build_linux.sh
-python scripts\engine_driver.py --engine hyperwalk --secs 12 --workers 18
-python scripts\engine_driver.py --engine triwalk   --secs 12 --workers 18
+# 1) clone
+git clone git@github.com:zikuanqi/Santa-2026-The-Elf-Calculator.git
+cd Santa-2026-The-Elf-Calculator
+
+# 2) download competition data into data/ (not redistributed in this repo)
+kaggle competitions download -c santa-2026 -p data
+# extract santa-2026.zip into data/: puzzles.csv, practice_puzzles.csv, sample_submission.csv
+
+# 3) Python dependencies (core scripts use stdlib only; analysis/CP-SAT need these)
+pip install -r requirements.txt
+
+# 4) validate the bundled submission (should print VALID and total_instructions)
+python scripts\validate_submission.py submission.csv
+
+# 5) fetch and merge public programs (written under public/ and work/, gitignored)
+python scripts\discover_datasets.py
+python scripts\pull_kernels.py
+python scripts\merge_public.py
+
+# 6) submit only if strictly better; updates submissions.json
+python scripts\finalize.py --submit --message "my new merge"
+
+# 7) optional long-running daemons
+python scripts\refresh_only.py 72 900
+python scripts\slowcool_scheduler.py --hours 72 --secs 5400 --batch 18 --threads 18 --cfg anneal.cfg
 ```
 
-## 方法论与关键发现
+**Build engines (WSL/Linux)**
 
-1. **数据**：1000 道计分题每题 28–32 个目标（共 26,898 个新目标，即理论下界）；每题目标准上是某个随机算术 DAG 的输出，目标常出现为“大锚点 ±/× 小偏移/乘数”的结构。
-2. **生成器家族**（练习集标注）：`independent / shared / multiplicative / mixed / tiny`。`multiplicative/shared` 的目标有大量小差值或公倍数关系；`independent` 几乎没有。计分集上 family 分布约为 shared 369、independent 242、mixed 226、multiplicative 147、tiny 16。
-3. **隐藏基数**：很多目标可写成 `t = q·B + r`（`q` 可达数千，`r` 很小）。用 continued fraction + GCD 在 656 题检测到基数，其中 517 题至少有一个基数（或 `kB, k≤16`）未出现在当前最好程序中（复现了公开结论）。这是公开前沿“局部饱和”后仍值得尝试的方向。
-4. **公开前沿合并**：下载 10+ 个公开程序库/notebook 输出，逐题精确重放校验后取最短，达到 124,457；2026-12-16 早上刷新到 124,449（与公开前沿一致）。
-5. **局部搜索**：项目内置 triwalk / hyperwalk / mega_lns / rb_wrs / co_beam / elf_lns / elf_helper_elim / elf_solver / elfopt 等公开 Apache-2.0 引擎的批量驱动；社区公开报告表明这些引擎在 124,457 前沿上已基本饱和（数百 CPU 小时 0 改进），因此本项目把它们作为持续后台搜索/验证闭环，而非主要提升来源。
-6. **精确性验证**：任何改进都先用 `elfcore.simulate` 重放，满足 48 寄存器、值域、整除、减法、目标覆盖后才合并；合并文件每次全量复核，保证不会因为一个坏程序导致整份提交被拒。
+```bash
+cd /mnt/d/kaggle/santa_2026      # your checkout path
+bash scripts/build_linux.sh      # builds anneal, lns, triwalk, hyperwalk, rb_wrs from vendor/ (or public/)
+```
 
-### 已验证的负结果（避免重复投入）
+- Scripts locate the project root from their own path; override with env var `SANTA_ROOT`.
+- The WSL distro defaults to `Ubuntu-24.04`; override with env var `WSL_DISTRO`.
+- `data/`, `public/`, `work/`, `bin_linux/` are generated locally and are not committed.
 
-- 拉取并合并最近 73 个公开 notebook 输出（含多个 12-15 当日运行的 frontier fork）后仍是 124,457。
-- hyperwalk 引擎对全部 1000 题各跑 12 秒（18 并发、1000 次运行、0 错误）→ 0 改进。这与公开社区“前沿上数百 CPU 小时 0 改进”的报告一致。
-- 对 517 道“缺失隐藏基数”的题做“注入单个基数 B 后 bitset 删除测试” → 0 个能让值集合净缩小的候选（`scripts/elffunctions.py`）。
-- 前沿程序中仅 scored_0450 有 1 次重复计算（受 48 寄存器调度限制），无死指令。
-- 2026-12-16：value-set LNS 引擎对全部 1000 题各 12 秒（1000 次运行）→ 0 改进；对最近 7 天变动过的 288 题各 30 秒的另一轮同样 0 改进。
-- 2026-12-16：`oneadd_search.py` 全量检验“加 1 个新值、删 ≥2 个旧值” → 仅 2 个等长平台移动（scored_0355、scored_0879，新值分别为 13792、8），无净缩短。
-- 2026-12-16：`base_set_search.py` 检验隐藏基数 B + 小乘数/残差 + kB 的集合注入 → 0 命中。
-- 2026-12-16：候选新值分析显示，单步“非平凡帮助”基本只来自 `2w ∈ V` 与 `w² ∈ V` 这类 w，说明普通单新值操作空间已耗尽，突破需要多新值/全局重构。
-- 2026-12-16：公开 `shortcut.py`（kirilltym 的六步平方捷径搜索 + exact 调度器，先在 seed0581 上复现 238→237）全量 1000 题扫描 → 0 改进。
-- 2026-12-16：CP-SAT 值集合模型（值域 = V0 + top-250 关系候选 + 隐藏基数，无环秩约束，硬约束严格更短；人工多 1 条指令的 sanity 用例能 15 秒内恢复更短解）在最近 7 天变动过的 288 题上每题 20 秒 → 0 改进。
-- 2026-12-16：`union_recombine.py` 把当前前沿与历史/备选公开程序（bank、improvements、历史快照等）的值集合并再做 bitset 审计与闭包 → 0 改进（与公开“重组无更短拼接”的结论一致）。
-- 2026-12-16：LNS 引擎对 380 道高潜力题（高 slack / at_wall / 7 天内变动）各 60 秒 → 0 改进；triwalk 同 380 题各 45 秒 → 0 改进。
-- 2026-12-16：CP-SAT（K=250 候选值域）在两道高 slack 题上直接证明值域内无更短解（INFEASIBLE）；把 K 提到 800 后模型变大（约 800 候选、1.27 万条配方），40 秒内未找到解（UNKNOWN）。
-- 2026-12-17：对新变化的 25 题补跑 one-add / 隐藏基数集合 / 跨程序值集重组精确检验 → 0；triwalk、hyperwalk、LNS 各 60 秒定向搜索 → 0；CP-SAT K=800 在 8 道 at_wall 高 slack 题上每题 120 秒 → 0。已把公开 SNIPER 流水线的几何退火配置（`--pu0`/`--pu1`/`--cycles` 等）加入 `engine_driver.py` 让持续优化器轮换使用。
+## Repository Layout
 
-## 继续改进的建议
+| Path | Contents |
+|---|---|
+| `scripts/elfcore.py` | exact referee: replay, rule check, score, submission CSV I/O |
+| `scripts/merge_public.py` | scans `public/**/*.csv` (`id,program`), validates every program, keeps the shortest per puzzle, writes `submission_merge.csv` |
+| `scripts/validate_submission.py` | independent full validation (rows, ids, lengths, cell bytes, 48-register replay) |
+| `scripts/finalize.py` | merge → validate → submit only if strictly better, updates `submissions.json` |
+| `scripts/submit_alt.py` | upload helper (rewrites upload host to `storage.googleapis.com` to avoid `www.googleapis.com` timeouts) |
+| `scripts/discover_datasets.py` / `pull_kernels.py` / `download_public.py` | public dataset / notebook-output discovery and download |
+| `scripts/refresh_only.py` | refresh daemon: discover + pull + merge + auto-submit |
+| `scripts/slowcool_driver.py` / `slowcool_scheduler.py` | slow-cooling driver and 72 h batch scheduler |
+| `scripts/engine_driver.py` / `lns_driver.py` | triwalk/hyperwalk and value-set LNS batch drivers |
+| `scripts/continuous_optimizer.py` / `refresh_watch.py` | earlier all-in-one / refresh daemons |
+| `scripts/oneadd_search.py` / `base_set_search.py` / `union_recombine.py` | single-add deletion audit, hidden-base group injection, cross-program recombination |
+| `scripts/base_lib.py` / `cpsat_search2.py` / `shortcut_scan.py` / `build_program.py` | hidden-base detection, CP-SAT value-set optimizer, shortcut scan, value-set → 48-register program builder |
+| `scripts/build_linux.sh` | one-shot engine build in WSL/Linux |
+| `vendor/` | redistributed Apache-2.0 engine sources (slow-cooling, LNS, triwalk, hyperwalk, rb_wrs) |
+| `docs/analysis*.md`, `docs/how_to_modify*.md` | analysis notes and customization guides (Chinese / English) |
+| `submission.csv` | current best submission (reference) |
+| `NOTICE.md` / `LICENSE` | third-party credits / Apache-2.0 license |
 
-**无人值守持续优化（当前推荐）**：`python scripts\continuous_optimizer.py --hours 12 --interval 900 --search-secs 15 --workers 18 --shards 8`
-——每 15 分钟自动发现并下载更新的公开数据集/notebook 输出、重建并校验合并、严格更优时提交；对刚发生变化的题立即跑 `shortcut.py` 捷径扫描和短时 LNS；其余时间轮换 `lns` / `triwalk` / `hyperwalk` 引擎分片持续搜索。日志：`work/continuous.log`，状态：`submissions.json`，停止可结束对应 python 进程。
+## How to Optimize
 
-- **刷新公开源**：`pull_kernels.py` 拉取新 notebook 输出、`download_public.py` 更新数据集，然后 `merge_public.py`；社区每天仍有零星 1–3 条指令的改进，刷新是最稳定的提升方式，且能保证不劣于当前最好。
-- **隐藏基数构造**：对 `base_detect_scored.json` 中“缺失基数”的题，尝试先用短链构造 B，再用 `t = qB + r` 改写多个目标；可用 `scripts/engine_driver.py` 或自研反向束搜索做种子。
-- **目标子集重建**：参考公开思路（`public/kernel_src/kirilltym__…`、`minoriendou__rebuild`）——挑 2–6 个目标，用可用值池 + bitset 可达性测试是否能用更少指令重建，再重调度（注意 48 寄存器墙，`puzzle_stats.csv` 的 `at_wall` 标记了 222 题）。
-- **更多算力**：本地 14 核/20 线程、无 GPU；可把 `engine_driver.py` 搬到多机或 Kaggle 笔记本并行；公开经验是“至少 30 倍时间才能判定一条路线无效”。
-- **提交纪律**：每天 100 次上限；每次只提交经全量校验且总分严格更低的文件（`merge_public.py` 输出 + `elfcore` 复核后），并保留上一版最佳文件。
+**Key idea:** the public frontier keeps moving — new public programs/notebooks add 1–3
+instructions of improvement every day. The most reliable gains come from **refresh → per-puzzle
+minimum → validate → auto-submit**; on top of that, run search engines to find *new* shorter
+programs ourselves.
 
-## 公开资源与许可（致谢）
+### 1) Refresh the public frontier (most reliable)
 
-比赛规则要求获奖方案代码开源（Apache 2.0 / CC BY 4.0）；本项目只使用公开数据与公开程序/代码，主要来源：
+```powershell
+python scripts\discover_datasets.py      # list santa-2026 datasets, download recently updated ones
+python scripts\pull_kernels.py           # pull CSV outputs of recently run notebooks
+python scripts\merge_public.py           # per-puzzle minimum + full validation
+python scripts\refresh_only.py 72 900    # persistent: every 15 minutes, auto-submit only if strictly better
+```
 
-- `ishankarnick/santa-2026-frontier-programs`（Apache-2.0）、`alexchilton/santa-2026-rudolph-programs`（CC0）、`georgymamarin/santa-2026-two-program-lineages`、`ozertuu/santa-2026-sota-portfolio-programs`、`evgendvorkin/santa-2026-arithmetic-program-atlas`、`sefacicek46/santa-2026-hyperwalk-programs-127988`、`zhurunda/santa-2026-verified-frontier-programs`、`raunakdey07/santa-2026-solver`、`goodpjw2008/santa-2026-dag-lns-programs`、`leoprovorov/santa-2026-ice-and-fire-programs`、`viktorbarbarich/...`、`prvsiyan/santa-is-not-happy-programs`、`lucifer19/elf-calculator-x-ray-programs` 等。
-- 公开工具仓库 `1234567890206h/santa-2026-tools`（Apache-2.0）以及 `public/kernel_src` 中记录的 notebook 源码。
-- 论坛讨论（`topics/`）中的方法论，包括隐藏基数、值集合退火、bitset 强制值测试、重建目标子集等。
+Sources are controlled by the filters in `discover_datasets.py` (date, size) and `pull_kernels.py`
+(time window); extend them freely. Main public sources are listed in `NOTICE.md`.
 
-各数据文件内部保留原始作者与许可声明；获奖时需按规则整理并开源最终代码。
+### 2) Slow-cooling long search (strongest public engine)
+
+- Engine: `vendor/slow_cooling/gcg.cpp` (fleongg, Apache-2.0; builds to `bin_linux/anneal`).
+- Driver: `scripts/slowcool_driver.py` with start sources:
+  - `--start frontier` — current frontier programs;
+  - `--start starts` — constructor starts from `vendor/slow_cooling/starts.csv` (68 puzzles × several variants; one variant chosen randomly per job);
+  - `--start bank` — near-frontier alternatives from `public/santa-2026-two-program-lineages/bank.csv`;
+  - `--start both` (starts+bank) or `all` (all three).
+- Persistent scheduler: `scripts/slowcool_scheduler.py` cycles `starts, starts, bank, frontier`
+  batches (18 puzzles × 90 minutes each, 18 parallel threads), waits for any running `anneal`
+  process, validates results and merges/submits strict improvements (`work/best_slowcool.csv`).
+- Experience: constructor starts sit ~12–15% above the frontier; 30-minute cooling reaches ~+6%;
+  96-minute cooling ties the frontier on a couple of puzzles but rarely beats it. Prefer `bank`
+  near-frontier starts (+0..+2) and longer cooling (`--secs 7200`, smaller `--batch`).
+
+### 3) Other public engines
+
+- `scripts/engine_driver.py`: batches of triwalk / hyperwalk with configurations in `CONFIGS`
+  (including the SNIPER geometric-annealing flags `--pu0 --pu1 --cycles`); options
+  `--engine --secs --workers --ids --inp --out --seed`.
+- `scripts/lns_driver.py`: value-set LNS engine (`bin_linux/lns`, `lns.cpp` v3).
+
+### 4) Exact analysis / research helpers
+
+- `oneadd_search.py`: exhaustive “add 1 new value, remove ≥2 old values” bitset deletion audit.
+- `base_lib.py` / `base_stats.py` / `base_case.py` / `base_set_search.py`: hidden bases `t = qB + r`.
+- `union_recombine.py`: union of value sets from current + historical/alternative programs, then audit.
+- `cpsat_search2.py` / `cpsat_parallel.py`: OR-Tools CP-SAT value-set optimization (acyclic rank
+  constraints; `K` controls candidate-universe size).
+- `shortcut_scan.py`: batch six-step square-shortcut search (needs kirilltym's notebook outputs).
+- `build_program.py` / `plateau_build.py`: value set → valid 48-register program (randomized greedy
+  schedule + register allocation); equal-length plateau moves.
+
+### 5) Verified negative results (don't repeat)
+
+- hyperwalk / LNS / triwalk short runs (12–60 s per puzzle, all or priority puzzles): 0 improvements.
+- Exhaustive “add 1 new value, remove ≥2 old values”: 0 net reductions (2 equal-length plateau moves).
+- Hidden-base group injection, cross-program recombination, `shortcut.py` scan, CP-SAT
+  (K=250 infeasible / K=800 timeout): 0 improvements.
+- Slow-cooling from constructor starts for 30 minutes: 0; 96 minutes ties some puzzles but does not beat them.
+
+### 6) Next ideas
+
+1. Feed slow-cooling more `bank` near-frontier starts, more seeds and longer cooling (`--secs 7200`).
+2. Integrate newly appearing public notebook methods (target-subset cone rebuild, register
+   schedulers) into the “changed puzzles” targeted searches of `refresh_only.py`.
+3. Attack the 48-register wall with a stronger scheduler (e.g. kirilltym's `exact.cpp`) to schedule
+   potentially shorter value sets.
+4. Try base-first construction from hidden bases (so far only audited, not yet shown profitable).
+5. Mind the 100-submissions-per-day limit; always validate before submitting.
+
+See [docs/how_to_modify_en.md](docs/how_to_modify_en.md) (Chinese: [docs/how_to_modify.md](docs/how_to_modify.md))
+for a file-by-file customization guide.
+
+## License & Credits
+
+- Our code is Apache-2.0 (see `LICENSE`).
+- Engine sources under `vendor/` come from public Kaggle work (fleongg, Victor Barbarich,
+  goodpjw2008, sefacicek46) under their original Apache-2.0 licenses.
+- Public data sources, notebooks and authors are listed in [NOTICE.md](NOTICE.md).
+- Competition data (`data/`) is provided by Kaggle/the host and is **not** included in this
+  repository; accept the competition rules before downloading it.
