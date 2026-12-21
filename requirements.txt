@@ -1,0 +1,7 @@
+# Core scripts (merge/validate/submit/refresh/slowcool/engine drivers) use only the Python standard library.
+# The packages below are needed for the analysis and optimization experiments.
+
+numpy>=2.0.2
+pandas>=2.0
+ortools>=9.15        # only for scripts/cpsat_search*.py / cpsat_parallel.py
+kaggle>=1.6          # Kaggle CLI (provides the `kaggle` command). Requires API credentials.

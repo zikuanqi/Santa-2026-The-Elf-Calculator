@@ -1,0 +1,29 @@
+# Local / generated data (not part of the repository)
+data/
+public/
+work/
+bin/
+bin_linux/
+external/
+topics/
+leaderboard_*/
+leaderboard_extracted/
+variants.txt
+*.zip
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Generated state / analysis outputs
+kaggle_page_*.md
+kaggle_pages.json
+base_detect_scored.json
+base_search_candidates.json
+base_set_hits.json
+oneadd_hits.json
+merge_lengths.json
+kernel_pull_state.json
+dataset_watch_state.json
+union_hits.jsonl
