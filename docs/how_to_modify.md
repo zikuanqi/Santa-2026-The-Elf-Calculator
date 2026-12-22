@@ -57,7 +57,7 @@
   - 任务文件写到 `work/slowcool_jobs.txt`，引擎输出写到 `work/slowcool_out.txt`，按 R 块解析、重放校验，只有更短才写入 `--out` 文件并调用 `merge_public.py` + `finalize.py --submit`。
   - 结果：`work/best_slowcool.csv`。
 - `scripts/slowcool_scheduler.py`：常驻调度器。用法：`python scripts\slowcool_scheduler.py --hours 72 --secs 5400 --batch 18 --threads 18 --cfg anneal.cfg`。
-  - 逻辑：若 WSL 里已有 `bin_linux/anneal` 在跑则等待；否则按轮次循环 `starts, starts, bank, frontier` 选一批题（starts 用 starts.csv 构造起点的 68 个题号，每个题随机挑一个起点变体；bank 用近前沿备选程序；frontier 用当前前沿程序；都按尝试次数轮换），调用 `slowcool_driver.py`。
+  - 逻辑：若 WSL 里已有 `bin_linux/anneal` 在跑则等待；否则按 `--cycle`（默认 `frontier,bank,frontier,starts`）循环选一批题（starts 用 starts.csv 构造起点的 68 个题号，每个题随机挑一个起点变体；bank 用近前沿备选程序；frontier 用当前前沿程序；都按尝试次数轮换），调用 `slowcool_driver.py`。
   - 状态：`work/slowcool_sched_state.json`（每题尝试次数与轮次）；日志 `work/slowcool_scheduler.log`。
   - **要改批次大小、冷却时长、起点来源、cfg 轮换，主要改这个文件和启动参数**。
 - `scripts/engine_driver.py`：批量跑 `hyperwalk` / `triwalk`（参数在文件顶部 `CONFIGS` 字典里）；支持 `--engine --secs --workers --ids --inp --out --seed --log`。

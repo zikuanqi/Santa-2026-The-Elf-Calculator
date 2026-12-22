@@ -42,8 +42,8 @@ Project root: the directory containing this `README.md` (auto-detected by script
   filters in `discover_datasets.py` (date threshold, size cap) and the `cutoff` in `pull_kernels.py`.
 - **Change slow-cooling strength:** `slowcool_scheduler.py` arguments `--secs` (cooling seconds per
   job), `--batch` (jobs per batch; set equal to `--threads`), `--threads`, `--cfg`
-  (`anneal.cfg` / `reheat.cfg`). The source rotation is `["starts","starts","bank","frontier"]` in
-  `main()`; change that list to alter the mix. `--frontier-every 0` disables frontier rounds.
+  (`anneal.cfg` / `reheat.cfg`), and `--cycle` (default `frontier,bank,frontier,starts`).
+  Change the cycle to alter the start-source mix; `--frontier-every 0` disables frontier rounds.
 - **Run slow-cooling on chosen puzzles:** put `scored_XXXX` ids (one per line) in
   `work/ids_xxx.txt`, then:
   `python scripts/slowcool_driver.py --secs 3600 --seeds 1 --ids work/ids_xxx.txt --start frontier --threads 18 --cfg anneal.cfg --out work/best_slowcool.csv`.

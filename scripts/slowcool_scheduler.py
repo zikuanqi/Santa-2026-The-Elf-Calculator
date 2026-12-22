@@ -52,6 +52,8 @@ def main():
     ap.add_argument("--cfg", default="anneal.cfg")
     ap.add_argument("--frontier-every", type=int, default=3,
                     help="run a frontier-source round every N+1 rounds (0 = never)")
+    ap.add_argument("--cycle", default="frontier,bank,frontier,starts",
+                    help="comma-separated source cycle (frontier/bank/starts)")
     a = ap.parse_args()
     starts_ids = []
     sp = os.path.join(ROOT, "public", "santa-2026-slow-cooling-engine-and-programs", "starts.csv")
@@ -89,7 +91,7 @@ def main():
             time.sleep(60)
             continue
         rnd += 1
-        cycle = ["starts", "starts", "bank", "frontier"]
+        cycle = [s.strip() for s in a.cycle.split(",") if s.strip()]
         source = cycle[(rnd - 1) % len(cycle)]
         if source == "frontier" and not a.frontier_every:
             source = "starts"

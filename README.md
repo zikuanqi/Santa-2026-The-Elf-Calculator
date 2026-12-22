@@ -131,7 +131,7 @@ python scripts\refresh_only.py 72 900    # 常驻：每 15 分钟一轮，严格
   - `--start starts`：`vendor/slow_cooling/starts.csv` 的构造起点（68 题 × 多个起点变体，每题随机选一个）
   - `--start bank`：`public/santa-2026-two-program-lineages/bank.csv` 的近前沿备选程序
   - `--start both`（starts+bank）或 `all`（三者都试）
-- 常驻调度：`scripts/slowcool_scheduler.py`，轮次循环 `starts, starts, bank, frontier`；
+- 常驻调度：`scripts/slowcool_scheduler.py`，默认轮次循环 `frontier, bank, frontier, starts`（`--cycle` 可自定义；frontier 起点是目前唯一产出过改进的来源）；
   每批 18 题 × 90 分钟（`--secs 5400`），18 并发；自动等待已有 anneal 进程结束；结果写入
   `work/best_slowcool.csv`，经校验后自动合并/提交。
 - 经验：构造起点约比前沿高 12–15%，30 分钟冷却只能降到约 +6%；96 分钟冷却可追平部分题但很少超越。
@@ -309,7 +309,7 @@ Sources are controlled by the filters in `discover_datasets.py` (date, size) and
   - `--start starts` — constructor starts from `vendor/slow_cooling/starts.csv` (68 puzzles × several variants; one variant chosen randomly per job);
   - `--start bank` — near-frontier alternatives from `public/santa-2026-two-program-lineages/bank.csv`;
   - `--start both` (starts+bank) or `all` (all three).
-- Persistent scheduler: `scripts/slowcool_scheduler.py` cycles `starts, starts, bank, frontier`
+- Persistent scheduler: `scripts/slowcool_scheduler.py` cycles `frontier, bank, frontier, starts` (override with `--cycle`; frontier starts are the only source that has produced improvements so far)
   batches (18 puzzles × 90 minutes each, 18 parallel threads), waits for any running `anneal`
   process, validates results and merges/submits strict improvements (`work/best_slowcool.csv`).
 - Experience: constructor starts sit ~12–15% above the frontier; 30-minute cooling reaches ~+6%;
