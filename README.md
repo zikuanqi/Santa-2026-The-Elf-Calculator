@@ -24,9 +24,9 @@ Kaggle competition: <https://www.kaggle.com/competitions/santa-2026/overview>
 
 | 项目 | 数值 |
 |---|---:|
-| 最佳提交分数 | **124,146**（ref 60244137） |
-| 排行榜快照（2026-12-22 00:00 UTC） | 6,971 队；第 1 名 119,119；前 5% 124,071；前 2% 123,726 |
-| 我们的名次（按快照估算） | 约 584 / 6,971（前 8.4%） |
+| 最佳提交分数 | **124,128**（ref 60272326） |
+| 排行榜快照（2026-12-22 11:01 UTC） | 7,042 队；第 1 名 119,119；前 5% 124,055；前 2% 123,699 |
+| 我们的名次（按快照估算） | 约 594 / 7,042（前 8.4%） |
 | 官方 sample_submission 基线 | 1,490,379 |
 
 **分数规则**：1000 道题每个程序指令数之和，越低越好；每条指令（包括重复计算、冗余指令）都算 1 条；
@@ -199,9 +199,9 @@ Current result (moves with the public frontier; see Kaggle for live numbers):
 
 | Item | Value |
 |---|---:|
-| Best submission | **124,146** (ref 60244137) |
-| Leaderboard snapshot (2026-12-22 00:00 UTC) | 6,971 teams; 1st 119,119; top 5% 124,071; top 2% 123,726 |
-| Our approximate rank | ~584 / 6,971 (top 8.4%) |
+| Best submission | **124,128** (ref 60272326) |
+| Leaderboard snapshot (2026-12-22 11:01 UTC) | 7,042 teams; 1st 119,119; top 5% 124,055; top 2% 123,699 |
+| Our approximate rank | ~594 / 7,042 (top 8.4%) |
 | Official sample_submission baseline | 1,490,379 |
 
 **Scoring:** the score is the sum of instruction counts of all 1,000 programs (lower is better).
