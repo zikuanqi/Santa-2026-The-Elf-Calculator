@@ -24,8 +24,11 @@ print("puzzles:", len(puzzles))
 def try_program(pid, prog, best):
     """Validate and possibly store. Returns True if improved."""
     p = puzzles[pid]
-    ok, msg, regs, produced, n = simulate(
-        p["starting_values"], p["value_limit"], prog, p["registers"], p["targets"])
+    try:
+        ok, msg, regs, produced, n = simulate(
+            p["starting_values"], p["value_limit"], prog, p["registers"], p["targets"])
+    except Exception as e:
+        return False, 0, f"exception: {e}"
     if not ok:
         return False, n, msg
     cur = best.get(pid)
@@ -70,6 +73,8 @@ for path, rd, idx in iter_program_csvs():
         try:
             prog = json.loads(prog_s)
         except Exception:
+            continue
+        if not isinstance(prog, list) or (prog and not isinstance(prog[0], list)):
             continue
         ok, n, msg = try_program(pid, prog, best)
         if msg == "" or ok:
