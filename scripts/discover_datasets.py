@@ -76,7 +76,15 @@ def main():
             rc = -1
             print("ERR", ref, e, flush=True)
         print(f"{ref}: rc={rc} ({time.time()-t0:.0f}s)", flush=True)
-        if rc == 0:
+        ok = rc == 0
+        if not ok:
+            # kaggle CLI sometimes returns non-zero after a successful download/unzip.
+            # Accept the update when the destination already has non-empty files.
+            try:
+                ok = any(os.path.getsize(os.path.join(dest, f)) > 0 for f in os.listdir(dest))
+            except Exception:
+                ok = False
+        if ok:
             state[ref] = upd
             json.dump(state, open(STATE, "w", encoding="utf-8"), indent=1)
 
