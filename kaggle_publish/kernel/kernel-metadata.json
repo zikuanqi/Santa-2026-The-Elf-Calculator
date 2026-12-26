@@ -1,0 +1,19 @@
+{
+ "id": "zikuanqi/santa-2026-latest-solution-123769-walkthrough",
+ "title": "Santa 2026 Latest Solution 123769 Walkthrough",
+ "code_file": "santa-2026-latest-solution-123769-walkthrough.ipynb",
+ "language": "python",
+ "kernel_type": "notebook",
+ "is_private": false,
+ "enable_gpu": false,
+ "enable_tpu": false,
+ "enable_internet": false,
+ "dataset_sources": [
+  "zikuanqi/santa-2026-latest-solution-123769"
+ ],
+ "competition_sources": [
+  "santa-2026"
+ ],
+ "kernel_sources": [],
+ "model_sources": []
+}

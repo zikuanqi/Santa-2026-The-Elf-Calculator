@@ -4,6 +4,10 @@
 
 Kaggle competition: <https://www.kaggle.com/competitions/santa-2026/overview>
 
+**Kaggle 发布 / Published on Kaggle:**
+[最新解法 Notebook / Latest solution walkthrough](https://www.kaggle.com/code/zikuanqi/santa-2026-latest-solution-123769-walkthrough) ·
+[数据 Dataset (submission.csv, 123,769)](https://www.kaggle.com/datasets/zikuanqi/santa-2026-latest-solution-123769)
+
 ---
 
 # 中文

@@ -1,0 +1,17 @@
+{
+  "competition": "santa-2026",
+  "score": 123769,
+  "instructions_total": 123769,
+  "puzzles": 1000,
+  "ref": 60465981,
+  "submitted_utc": "2026-12-26 07:59:42",
+  "leaderboard_snapshot_utc": "2026-12-26 00:02",
+  "teams": 7553,
+  "top1": 118217,
+  "top5pct_threshold": 123722,
+  "top2pct_threshold": 123352,
+  "approx_rank": 565,
+  "validated": "1000/1000 programs valid",
+  "github": "https://github.com/zikuanqi/Santa-2026-The-Elf-Calculator",
+  "companion_notebook": "zikuanqi/santa-2026-latest-solution-123769-walkthrough"
+}

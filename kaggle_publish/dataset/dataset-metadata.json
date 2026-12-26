@@ -1,0 +1,17 @@
+{
+  "title": "Santa 2026 Latest Solution 123769",
+  "id": "zikuanqi/santa-2026-latest-solution-123769",
+  "subtitle": "Verified 123,769-instruction submission for Santa 2026 - The Elf Calculator",
+  "description": "Latest verified best submission for the Kaggle competition Santa 2026 - The Elf Calculator: 1,000 programs, 123,769 total instructions (submitted 2026-12-26 07:59 UTC, ref 60465981). It is a per-puzzle minimum merge of public programs (Apache-2.0 / CC0) plus validated slow-cooling improvements found by our pipeline. See README.md. Companion notebook: zikuanqi/santa-2026-latest-solution-123769-walkthrough. Full pipeline, engines and docs: https://github.com/zikuanqi/Santa-2026-The-Elf-Calculator",
+  "licenses": [
+    {
+      "name": "Apache-2.0"
+    }
+  ],
+  "keywords": [
+    "santa-2026",
+    "the-elf-calculator",
+    "program-synthesis",
+    "optimization"
+  ]
+}
