@@ -57,16 +57,26 @@ def load_starts():
 
 
 def load_bank():
-    path = os.path.join(ROOT, "public", "santa-2026-two-program-lineages", "bank.csv")
-    if not os.path.exists(path):
-        return {}
+    paths = [
+        os.path.join(ROOT, "public", "santa-2026-two-program-lineages", "bank.csv"),
+        os.path.join(ROOT, "public", "santa-2026-frontier-lineage-bank", "bank.csv"),
+    ]
     out = {}
-    with open(path, encoding="utf-8") as f:
-        for r in csv.DictReader(f):
-            try:
-                out.setdefault(r["id"], []).append(json.loads(r["program"]))
-            except Exception:
-                pass
+    seen = set()
+    for path in paths:
+        if not os.path.exists(path):
+            continue
+        with open(path, encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                try:
+                    prog = json.loads(r["program"])
+                except Exception:
+                    continue
+                key = (r["id"], len(prog), json.dumps(prog, separators=(",", ":")))
+                if key in seen:
+                    continue
+                seen.add(key)
+                out.setdefault(r["id"], []).append(prog)
     return out
 
 
@@ -130,7 +140,7 @@ def main():
         if changed:
             write_submission_csv(best_path, S, sorted(S))
     starts = load_starts()
-    bank = load_bank()
+    bank = load_bank() if a.start in ("bank", "both", "all") else {}
     ids = sorted(P)
     if a.ids:
         sel = {l.strip() for l in open(os.path.join(ROOT, a.ids)) if l.strip()}
@@ -147,7 +157,10 @@ def main():
                 srcs.append(("starts", starts[pid]))
         if a.start in ("bank", "both", "all"):
             if pid in bank:
-                srcs.append(("bank", bank[pid]))
+                cur_len = len(S[pid])
+                near = [p for p in bank[pid] if cur_len <= len(p) <= cur_len + 12]
+                if near:
+                    srcs.append(("bank", near))
         for name, prog in srcs:
             for k in range(a.seeds):
                 if name in ("starts", "bank"):

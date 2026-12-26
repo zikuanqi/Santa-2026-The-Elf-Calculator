@@ -52,7 +52,7 @@
 
 ### 1.5 优化引擎与驱动
 - `scripts/slowcool_driver.py`：驱动 fleongg 的 slow-cooling 引擎（`bin_linux/anneal`）。
-  - 主要参数：`--secs`（每个任务的冷却秒数）、`--seeds`、`--ids <文件>`、`--start {frontier,starts,bank,both,all}`（`bank` 用 `public/santa-2026-two-program-lineages/bank.csv` 的近前沿备选程序；`both`=starts+bank；`all`=三者都试）、`--threads`、`--cfg {anneal.cfg,reheat.cfg}`、`--out`。
+  - 主要参数：`--secs`（每个任务的冷却秒数）、`--seeds`、`--ids <文件>`、`--start {frontier,starts,bank,both,all}`（`bank` 合并 `public/santa-2026-two-program-lineages/bank.csv` 与 `public/santa-2026-frontier-lineage-bank/bank.csv` 的近前沿备选程序，并按 ≤ 当前前沿+12 过滤；`both`=starts+bank；`all`=三者都试）、`--threads`、`--cfg {anneal.cfg,reheat.cfg}`、`--out`。
   - 起点来源：`--start frontier` 用当前合并程序；`--start starts` 用 `public/santa-2026-slow-cooling-engine-and-programs/starts.csv` 的构造起点。
   - 任务文件写到 `work/slowcool_jobs.txt`，引擎输出写到 `work/slowcool_out.txt`，按 R 块解析、重放校验，只有更短才写入 `--out` 文件并调用 `merge_public.py` + `finalize.py --submit`。
   - 结果：`work/best_slowcool.csv`。

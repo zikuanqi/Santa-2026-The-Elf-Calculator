@@ -49,7 +49,8 @@ Project root: the directory containing this `README.md` (auto-detected by script
   `python scripts/slowcool_driver.py --secs 3600 --seeds 1 --ids work/ids_xxx.txt --start frontier --threads 18 --cfg anneal.cfg --out work/best_slowcool.csv`.
   Start sources: `frontier` (current programs), `starts` (constructor starts in
   `vendor/slow_cooling/starts.csv`, 68 puzzles × multiple variants), `bank` (near-frontier
-  alternatives from `public/santa-2026-two-program-lineages/bank.csv`), `both` = starts+bank,
+  alternatives merged from `public/santa-2026-two-program-lineages/bank.csv` and
+  `public/santa-2026-frontier-lineage-bank/bank.csv`, filtered to ≤ current frontier + 12), `both` = starts+bank,
   `all` = all three. Add your own starts by extending `load_starts()` to read a CSV with
   `id,program` columns.
 - **Tune LNS / triwalk / hyperwalk:** `CONFIGS` at the top of `engine_driver.py` (see the

@@ -24,9 +24,9 @@ Kaggle competition: <https://www.kaggle.com/competitions/santa-2026/overview>
 
 | 项目 | 数值 |
 |---|---:|
-| 最佳提交分数 | **123,788**（ref 60416706） |
-| 排行榜快照（2026-12-25 00:21 UTC） | 7,416 队；第 1 名 118,811；前 5% 123,756；前 2% 123,413 |
-| 我们的名次（按快照估算） | 约 515 / 7,416（前 6.9%） |
+| 最佳提交分数 | **123,769**（ref 60465981） |
+| 排行榜快照（2026-12-26 00:02 UTC） | 7,553 队；第 1 名 118,217；前 5% 123,722；前 2% 123,352 |
+| 我们的名次（按快照估算） | 约 565 / 7,553（前 7.5%） |
 | 官方 sample_submission 基线 | 1,490,379 |
 
 **分数规则**：1000 道题每个程序指令数之和，越低越好；每条指令（包括重复计算、冗余指令）都算 1 条；
@@ -129,9 +129,9 @@ python scripts\refresh_only.py 72 900    # 常驻：每 15 分钟一轮，严格
 - 驱动：`scripts/slowcool_driver.py`，支持三种起点：
   - `--start frontier`：当前前沿程序
   - `--start starts`：`vendor/slow_cooling/starts.csv` 的构造起点（68 题 × 多个起点变体，每题随机选一个）
-  - `--start bank`：`public/santa-2026-two-program-lineages/bank.csv` 的近前沿备选程序
+  - `--start bank`：近前沿备选程序（合并 `public/santa-2026-two-program-lineages/bank.csv` 与 `public/santa-2026-frontier-lineage-bank/bank.csv`，共 10,361 个，均为当前前沿 +0..+9；按 ≤ 当前前沿 +12 过滤）
   - `--start both`（starts+bank）或 `all`（三者都试）
-- 常驻调度：`scripts/slowcool_scheduler.py`，默认轮次循环 `frontier, bank, frontier, starts`（`--cycle` 可自定义；frontier 起点是目前唯一产出过改进的来源）；
+- 常驻调度：`scripts/slowcool_scheduler.py`，默认轮次循环 `frontier, bank, frontier, starts`（`--cycle` 可自定义；frontier 与 bank 起点都曾产出改进，starts 尚未产出）；
   每批 18 题 × 90 分钟（`--secs 5400`），18 并发；自动等待已有 anneal 进程结束；结果写入
   `work/best_slowcool.csv`，经校验后自动合并/提交。
 - 经验：构造起点约比前沿高 12–15%，30 分钟冷却只能降到约 +6%；96 分钟冷却可追平部分题但很少超越。
@@ -199,9 +199,9 @@ Current result (moves with the public frontier; see Kaggle for live numbers):
 
 | Item | Value |
 |---|---:|
-| Best submission | **123,788** (ref 60416706) |
-| Leaderboard snapshot (2026-12-25 00:21 UTC) | 7,416 teams; 1st 118,811; top 5% 123,756; top 2% 123,413 |
-| Our approximate rank | ~515 / 7,416 (top 6.9%) |
+| Best submission | **123,769** (ref 60465981) |
+| Leaderboard snapshot (2026-12-26 00:02 UTC) | 7,553 teams; 1st 118,217; top 5% 123,722; top 2% 123,352 |
+| Our approximate rank | ~565 / 7,553 (top 7.5%) |
 | Official sample_submission baseline | 1,490,379 |
 
 **Scoring:** the score is the sum of instruction counts of all 1,000 programs (lower is better).
@@ -307,9 +307,9 @@ Sources are controlled by the filters in `discover_datasets.py` (date, size) and
 - Driver: `scripts/slowcool_driver.py` with start sources:
   - `--start frontier` — current frontier programs;
   - `--start starts` — constructor starts from `vendor/slow_cooling/starts.csv` (68 puzzles × several variants; one variant chosen randomly per job);
-  - `--start bank` — near-frontier alternatives from `public/santa-2026-two-program-lineages/bank.csv`;
+  - `--start bank` — near-frontier alternatives merged from `public/santa-2026-two-program-lineages/bank.csv` and `public/santa-2026-frontier-lineage-bank/bank.csv` (10,361 programs, all within +0..+9 of the current frontier; filtered to ≤ current frontier + 12);
   - `--start both` (starts+bank) or `all` (all three).
-- Persistent scheduler: `scripts/slowcool_scheduler.py` cycles `frontier, bank, frontier, starts` (override with `--cycle`; frontier starts are the only source that has produced improvements so far)
+- Persistent scheduler: `scripts/slowcool_scheduler.py` cycles `frontier, bank, frontier, starts` (override with `--cycle`; both frontier and bank starts have produced improvements so far, starts has not yet)
   batches (18 puzzles × 90 minutes each, 18 parallel threads), waits for any running `anneal`
   process, validates results and merges/submits strict improvements (`work/best_slowcool.csv`).
 - Experience: constructor starts sit ~12–15% above the frontier; 30-minute cooling reaches ~+6%;

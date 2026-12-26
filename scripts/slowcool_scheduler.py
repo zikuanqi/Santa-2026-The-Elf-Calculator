@@ -63,10 +63,12 @@ def main():
         with open(sp, encoding="utf-8") as f:
             starts_ids = sorted(set(r["id"] for r in csv.DictReader(f)))
     bank_ids = []
-    bp = os.path.join(ROOT, "public", "santa-2026-two-program-lineages", "bank.csv")
-    if os.path.exists(bp):
-        with open(bp, encoding="utf-8") as f:
-            bank_ids = sorted(set(r["id"] for r in csv.DictReader(f)))
+    for bp in [os.path.join(ROOT, "public", "santa-2026-two-program-lineages", "bank.csv"),
+               os.path.join(ROOT, "public", "santa-2026-frontier-lineage-bank", "bank.csv")]:
+        if os.path.exists(bp):
+            with open(bp, encoding="utf-8") as f:
+                bank_ids += [r["id"] for r in csv.DictReader(f)]
+    bank_ids = sorted(set(bank_ids))
     all_ids = sorted(load_lengths())
     state = {"attempts": {}, "round": 0}
     if os.path.exists(STATE):
