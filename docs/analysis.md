@@ -74,3 +74,4 @@
   - Notebook: <https://www.kaggle.com/code/zikuanqi/santa-2026-latest-solution-123769-walkthrough>（version 1 COMPLETE；内含自包含 exact referee、1000 题校验、123,769 计分、统计与 `submission.csv` 输出；公开可访问）。
   - Dataset: <https://www.kaggle.com/datasets/zikuanqi/santa-2026-latest-solution-123769>（`submission.csv`、`submission_info.json`、`README.md`）。
   - 因本机 `www.googleapis.com` 不通，数据集上传需把 GCS 上传 host 重写为 `storage.googleapis.com`（`scripts/kaggle_dataset_create_alt.py`，与 `submit_alt.py` 同理）；`kernels push` 走 Kaggle API 不经过 GCS。Kernel 标题不能与数据集标题重名（否则 409），故 notebook slug 加 `-walkthrough`。本地构建脚本 `scripts/build_kaggle_notebook.py`，素材在 `kaggle_publish/`。
+- **2026-12-27**：刷新守护 08:11 的 discover 因瞬时问题返回 `datasets listed=0`，但随后的 pull_kernels + merge 仍从新 notebook 输出中合并到 **123,699**（ref 60526207，08:28:53，较 123,764 再降 65）。排行榜快照（12-27 00:30 UTC）：7,722 队，第 1 名 118,198，前 5% 123,647，前 2% 123,195；123,699 约排 661（前 8.6%）。调度器第 59 轮（frontier）运行中，WSL anneal 于 08:11 重新开始（约 09:41 完成）。
