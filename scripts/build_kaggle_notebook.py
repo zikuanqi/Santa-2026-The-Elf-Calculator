@@ -21,11 +21,11 @@ def code(src):
 
 cells = []
 
-cells.append(md("""# Santa 2026 — The Elf Calculator: Latest Solution (123,699 instructions)
+cells.append(md("""# Santa 2026 — The Elf Calculator: Latest Solution (123,597 instructions)
 
-**Public leaderboard score of this solution: 123,699** (Kaggle ref `60526207`, submitted 2026-12-27 08:28 UTC).
+**Public leaderboard score of this solution: 123,597** (Kaggle ref `60611356`, submitted 2026-12-28 19:29 UTC).
 
-*Version 2 (2026-12-27): updated from 123,769 to 123,699; the kernel URL keeps its original slug.*
+*Version 3 (2026-12-28): updated to 123,597; the kernel URL keeps its original slug.*
 
 This notebook is the runnable companion of our current best solution for the Kaggle competition
 [Santa 2026 - The Elf Calculator](https://www.kaggle.com/competitions/santa-2026/overview).
@@ -39,12 +39,12 @@ This notebook is the runnable companion of our current best solution for the Kag
 1. Loads the latest submission (1,000 programs) from the attached dataset and the official `puzzles.csv`.
 2. Replays every program with a **self-contained exact referee** implementing the official rules
    (48 registers, positive integers ≤ `value_limit`, exact division, positive subtraction, every target produced).
-3. Recomputes the total instruction count (should be **123,699**), reports statistics and errors.
+3. Recomputes the total instruction count (should be **123,597**), reports statistics and errors.
 4. Writes a verified `submission.csv` to `/kaggle/working/submission.csv` — ready to submit.
 5. Summarizes how the solution was produced (public frontier refresh + slow-cooling search)
    and how to reproduce / keep improving it. No internet access is needed to run this notebook.
 
-**中文摘要**：本 notebook 加载随附数据集中当前最新的提交（1,000 题，总分 **123,699**），用自包含的精确 referee
+**中文摘要**：本 notebook 加载随附数据集中当前最新的提交（1,000 题，总分 **123,597**），用自包含的精确 referee
 逐题重放校验、重新计分并写出 `submission.csv`；同时说明解法来源（公开前沿自动刷新 + slow-cooling 长冷却搜索）、
 自研改进与负结果，以及复现/继续优化的入口（GitHub 仓库）。
 
@@ -52,11 +52,11 @@ This notebook is the runnable companion of our current best solution for the Kag
 
 | Item | Value |
 |---|---:|
-| Score (sum of instructions) | **123,699** |
+| Score (sum of instructions) | **123,597** |
 | Scored puzzles | 1,000 |
 | Official sample_submission baseline | 1,490,379 |
-| Leaderboard snapshot 2026-12-27 00:30 UTC | 7,722 teams; 1st 118,198; top 5% 123,647; top 2% 123,195 |
-| Our approximate rank | ~661 / 7,722 (top ~8.6%) |
+| Leaderboard snapshot 2026-12-28 11:33 UTC | 7,916 teams; 1st 118,117; top 5% 123,532; top 2% 123,008 |
+| Our approximate rank | ~808 / 7,916 (top ~10.2%) |
 | Verification | 1,000 / 1,000 programs valid |
 """))
 
@@ -219,13 +219,13 @@ def score_submission(puzzles, sub):
     return total, lengths, errors
 """))
 
-cells.append(md("""## 3. Verify the latest solution (123,699)
+cells.append(md("""## 3. Verify the latest solution (123,597)
 
 The dataset `zikuanqi/santa-2026-latest-solution-123769` is a fixed snapshot of the submission
-submitted at 2026-12-27 08:28 UTC (ref `60526207`). The cell below reproduces its validation and score.
+submitted at 2026-12-28 19:29 UTC (ref `60611356`). The cell below reproduces its validation and score.
 """))
 
-cells.append(code("""PUBLISHED_TOTAL = 123699
+cells.append(code("""PUBLISHED_TOTAL = 123597
 
 puzzles = load_puzzles(puzzle_path)
 sub = load_submission(sol_path)
@@ -248,7 +248,7 @@ print(f"total instructions    : {total}")
 print(f"mean per puzzle       : {total / len(puzzles):.2f}")
 print(f"max instructions      : {max_len} (limit 4096)")
 print(f"max cell size (chars) : {max_cell} (limit 131072 bytes)")
-print(f"matches published 123,699: {total == PUBLISHED_TOTAL}")
+print(f"matches published 123,597: {total == PUBLISHED_TOTAL}")
 
 if errors:
     print("first errors:", errors[:10])
@@ -342,6 +342,7 @@ Score history of our submitted best (all from auto-refresh + self-found gains):
 | 2026-12-25 | 123,788 |
 | 2026-12-26 | **123,769** |
 | 2026-12-27 | **123,699** |
+| 2026-12-28 | **123,597** |
 
 ### 6.3 slow-cooling search (self-found improvements)
 
