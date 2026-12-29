@@ -1,20 +1,20 @@
-# Santa 2026 — Latest Solution (123,597 instructions)
+# Santa 2026 — Latest Solution (123,591 instructions)
 
 Data for the Kaggle competition **Santa 2026 - The Elf Calculator**
 (<https://www.kaggle.com/competitions/santa-2026/overview>).
 
 | File | Contents |
 |---|---|
-| `submission.csv` | 1,000 rows (`id,program`), total **123,597** instructions |
+| `submission.csv` | 1,000 rows (`id,program`), total **123,591** instructions |
 | `submission_info.json` | score, submission ref, date and snapshot figures |
 | `README.md` | this file |
 
 ## Result
 
-- **Score:** 123,597 (sum of instruction counts over the 1,000 scored puzzles; lower is better)
-- **Submitted:** 2026-12-28 19:29:53 UTC, Kaggle ref `60611356`
-- **Leaderboard snapshot (2026-12-28 11:33 UTC):** 7,916 teams; 1st 118,117;
-  top 5% 123,532; top 2% 123,008; our approximate rank ~808 (top ~10.2%)
+- **Score:** 123,591 (sum of instruction counts over the 1,000 scored puzzles; lower is better)
+- **Submitted:** 2026-12-29 17:10:53 UTC, Kaggle ref `60657953`
+- **Leaderboard snapshot (2026-12-29 09:12 UTC):** 8,042 teams; 1st 118,117;
+  top 5% 123,506; top 2% 122,930; our approximate rank ~904 (top ~11.2%)
 - **Verified:** replayed with an exact referee: 1,000/1,000 programs valid, 0 errors.
 
 ## How it was built
