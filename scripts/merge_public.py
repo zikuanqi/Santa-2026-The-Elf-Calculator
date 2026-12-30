@@ -7,6 +7,8 @@ from elfcore import simulate, write_submission_csv
 OUT = ROOT
 DATA = os.path.join(OUT, "data")
 PUB = os.path.join(OUT, "public")
+CACHE = os.path.join(OUT, "work", "merge_cache.json")
+USE_CACHE = "--no-cache" not in sys.argv
 
 # ---- load puzzles ----
 puzzles = {}
@@ -40,25 +42,46 @@ def try_program(pid, prog, best):
 
 def iter_program_csvs():
     for path in glob.glob(os.path.join(PUB, "**", "*.csv"), recursive=True):
+        rel = os.path.relpath(path, OUT)
+        try:
+            st = os.stat(path)
+            fp = [st.st_size, st.st_mtime_ns]
+        except OSError:
+            continue
+        if seen.get(rel) == fp:
+            continue
         try:
             with open(path, encoding="utf-8", newline="") as f:
                 rd = csv.reader(f)
                 header = next(rd, None)
                 if not header or "id" not in [h.strip() for h in header] or "program" not in [h.strip() for h in header]:
+                    seen[rel] = fp
                     continue
                 idx = {h.strip(): i for i, h in enumerate(header)}
-                yield path, rd, idx
+                yield path, rd, idx, rel, fp
         except Exception as e:
             print("skip", path, e)
             continue
 
 
-# ---- load sample as baseline ----
+# ---- load previous best (validated) from cache, then validate only new/changed files ----
 best = {}
+seen = {}
+if USE_CACHE and os.path.exists(CACHE):
+    try:
+        c = json.load(open(CACHE, encoding="utf-8"))
+        seen = c.get("seen", {})
+        for pid, v in c.get("best", {}).items():
+            if pid in puzzles:
+                best[pid] = (v[0], v[1])
+        print(f"cache: {len(seen)} files seen, {len(best)} puzzles cached, total={sum(v[0] for v in best.values())}")
+    except Exception as e:
+        print("cache load failed:", e)
+        best, seen = {}, {}
+
 src_total = collections.defaultdict(lambda: [0, 0])  # path -> [sum_len, valid_count]
 t0 = time.time()
-for path, rd, idx in iter_program_csvs():
-    rel = os.path.relpath(path, OUT)
+for path, rd, idx, rel, fp in iter_program_csvs():
     added = 0
     valid = 0
     for row in rd:
@@ -84,6 +107,7 @@ for path, rd, idx in iter_program_csvs():
         if ok:
             added += 1
     print(f"{rel}: rows={src_total[rel][1]} valid={valid} improved={added} elapsed={time.time()-t0:.0f}s")
+    seen[rel] = fp
 
 # sample submission fallback
 with open(os.path.join(DATA, "sample_submission.csv"), encoding="utf-8") as f:
@@ -119,4 +143,13 @@ print("final check total:", tot2, "bad:", bad)
 
 write_submission_csv(os.path.join(OUT, "submission_merge.csv"), programs, ids)
 json.dump({pid: best[pid][0] for pid in ids}, open(os.path.join(OUT, "merge_lengths.json"), "w"), indent=1)
+if USE_CACHE:
+    try:
+        tmp = CACHE + ".tmp"
+        json.dump({"seen": seen, "best": {pid: [best[pid][0], best[pid][1]] for pid in ids}},
+                  open(tmp, "w", encoding="utf-8"), separators=(",", ":"))
+        os.replace(tmp, CACHE)
+        print("wrote cache", CACHE)
+    except Exception as e:
+        print("cache write failed:", e)
 print("wrote submission_merge.csv")

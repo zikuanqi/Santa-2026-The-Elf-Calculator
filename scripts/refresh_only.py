@@ -38,10 +38,10 @@ def main():
     t0 = time.time()
     log(f"refresh-only start hours={hours} interval={interval}")
     while time.time() - t0 < hours * 3600:
-        rc, out, err = run([PY, "-u", "-X", "utf8", os.path.join(ROOT, "scripts", "discover_datasets.py")], 2400)
+        rc, out, err = run([PY, "-u", "-X", "utf8", os.path.join(ROOT, "scripts", "discover_datasets.py")], 3600)
         log(f"discover rc={rc} tail={(out or '').strip().splitlines()[-1:]}")
-        run([PY, "-u", "-X", "utf8", os.path.join(ROOT, "scripts", "pull_kernels.py")], 900)
-        rc, out, err = run([PY, "-X", "utf8", os.path.join(ROOT, "scripts", "merge_public.py")], 900)
+        run([PY, "-u", "-X", "utf8", os.path.join(ROOT, "scripts", "pull_kernels.py")], 1200)
+        rc, out, err = run([PY, "-u", "-X", "utf8", os.path.join(ROOT, "scripts", "merge_public.py")], 3600)
         m = re.search(r"MERGED TOTAL: (\d+)", out or "")
         total = int(m.group(1)) if m else None
         ok = (total is not None) and ("bad: 0" in (out or ""))

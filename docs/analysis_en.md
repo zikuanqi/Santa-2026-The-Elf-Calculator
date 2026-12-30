@@ -13,8 +13,8 @@ runs up to 2026-12-22; the leaderboard moves continuously.*
 - **Sample submission:** valid on all 1,000 puzzles, total **1,490,379** instructions
   (mean 1,490 instructions per puzzle).
 - **Score:** total instruction count over the 1,000 programs; lower is better.
-- **Leaderboard reference (2026-12-29 09:12 UTC snapshot, 8,042 teams):** 1st 118,117; top 5% 123,506;
-  top 2% 122,930. Our best submission: **123,591** (ref 60657953), ≈ rank 904.
+- **Leaderboard reference (2026-12-30 14:45 UTC snapshot, 8,224 teams):** 1st 118,087; top 5% 123,458;
+  top 2% 122,772. Our best submission: **123,556** (ref 60724643), ≈ rank 839.
 
 ## 2. Structure of targets and programs
 
